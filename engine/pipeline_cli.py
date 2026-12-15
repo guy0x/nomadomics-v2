@@ -9,6 +9,10 @@ CLI (via engine/cli.py):
                                            # or 0 processed while a terminal
                                            # `failed` backlog is parked (t_79196ced)
   python -m engine.cli drafts              # list drafts in Strapi
+  python -m engine.cli actions <state>     # lifecycle surface: actionsFor
+                                           # + publish verdict for one
+                                           # canonical state (read-only,
+                                           # no Strapi contact)
   python -m engine.cli publish [--dry-run] # daily publish lane (skips quarantined)
   python -m engine.cli publish --release <slug>  # explicit human release of a
                                            # quarantined article (topicDecision
