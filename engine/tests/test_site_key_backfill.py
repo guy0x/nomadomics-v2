@@ -43,7 +43,7 @@ class FakeClient:
                 row.update(fields)
         return {"data": {"documentId": document_id, **fields}}
 
-    def update_article(self, document_id, fields, *, status="draft"):
+    def update_article(self, document_id, fields, *, status="draft", lifecycle=None):
         self.calls.append(("ARTICLE_UPDATE", document_id, fields, status))
         assert status == "draft"
         for row in self.rows["articles"]:

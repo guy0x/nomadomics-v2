@@ -26,6 +26,7 @@ sys.path.insert(0, str(ENGINE_DIR))
 
 from config import load_config, redact
 from strapi import StrapiClient, StrapiError
+from content_state import count_states
 
 STATE_FILE = ENGINE_DIR / "state" / "pipeline.jsonl"
 HTML_FILE = ENGINE_DIR / "dashboard.html"
@@ -45,6 +46,30 @@ _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 # Global lock for background engine runs
 _RUN_LOCK = threading.Lock()
 _CURRENT_RUN = {"status": "idle", "topic": None, "started_at": None, "last_result": None}
+
+
+def lifecycle_stats(articles: list[dict], topics: list[dict]) -> dict:
+    """Derive every lifecycle counter from the canonical state machine.
+
+    Adding a state to engine/state/content.py makes its key appear here —
+    no new hand-written sum. The legacy keys keep their names (dashboard.html
+    reads them) but are now derived from the machine instead of inline filters.
+    """
+    article_counts = count_states(articles, view="article")
+    topic_counts = count_states(topics, view="topic")
+    return {
+        "total_articles": len(articles),
+        "total_topics": len(topics),
+        "drafts_in_review": (
+            article_counts["drafted"]
+            + article_counts["needs_review"]
+            + article_counts["approved"]
+        ),
+        "published": article_counts["published"],
+        "pending_topics": topic_counts["pending"],
+        "article_states": article_counts,
+        "topic_states": topic_counts,
+    }
 
 
 def _get_admin_token() -> str:
@@ -183,6 +208,18 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
 
             logs = _get_pipeline_logs(20)
 
+            stats = lifecycle_stats(articles, topics)
+            stats["avg_confidence"] = (
+                round(sum((a.get("confidence") or 0) for a in articles) / len(articles), 1)
+                if articles
+                else 0
+            )
+            stats["avg_seo_score"] = (
+                round(sum((a.get("seoScore") or 0) for a in articles) / len(articles), 1)
+                if articles
+                else 0
+            )
+
             payload = {
                 "system": {
                     "strapi_status": "online" if strapi_ok else "offline",
@@ -191,15 +228,7 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                     "engine_runner": _CURRENT_RUN,
                     "config": redact(cfg),
                 },
-                "stats": {
-                    "total_articles": len(articles),
-                    "total_topics": len(topics),
-                    "drafts_in_review": sum(1 for a in articles if a.get("status") in ("draft", "in_review")),
-                    "published": sum(1 for a in articles if a.get("status") == "published"),
-                    "pending_topics": sum(1 for t in topics if t.get("status") == "pending"),
-                    "avg_confidence": round(sum((a.get("confidence") or 0) for a in articles) / len(articles), 1) if articles else 0,
-                    "avg_seo_score": round(sum((a.get("seoScore") or 0) for a in articles) / len(articles), 1) if articles else 0,
-                },
+                "stats": stats,
                 "articles": articles,
                 "topics": topics,
                 "logs": logs,

@@ -38,7 +38,7 @@ class FakeClient:
             return {"data": self.draft_rows}
         return {"data": self.published_rows}
 
-    def update_article(self, doc_id, fields, *, status="draft"):
+    def update_article(self, doc_id, fields, *, status="draft", lifecycle=None):
         self.updates.append((doc_id, fields, status))
 
     def close(self):

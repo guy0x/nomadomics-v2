@@ -99,7 +99,7 @@ class FakeStrapi:
         self.created.append(doc)
         return {"data": doc}
 
-    def update_article(self, doc_id, fields, *, status="draft"):
+    def update_article(self, doc_id, fields, *, status="draft", lifecycle=None):
         pass
 
     def count_published(self):

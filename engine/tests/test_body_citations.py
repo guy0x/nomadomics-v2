@@ -180,7 +180,7 @@ class FakeStrapi:
         self.articles.append(doc)
         return {"data": doc}
 
-    def update_article(self, doc_id, fields, *, status="draft"):
+    def update_article(self, doc_id, fields, *, status="draft", lifecycle=None):
         self.writes.append((doc_id, fields, status))
 
     def count_published(self):

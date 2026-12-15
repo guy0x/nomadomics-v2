@@ -72,6 +72,7 @@ from publish import (
 from smoke import run_smoke as run_gemini_smoke
 from sitemap_integrity import DEFAULT_SITEMAP_URL, run_sitemap_check
 from strapi import StrapiClient, StrapiError
+import lifecycle as LC
 
 STATE_FILE = Path(__file__).resolve().parent / "state" / "pipeline.jsonl"
 
@@ -925,8 +926,8 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
             "edit_report": "",
         }
 
-    # mark researching
-    client.update_topic(topic["documentId"], {"status": "researching"})
+    # mark researching (canonical path, machine-mapped enum — t_37654836)
+    client.update_topic(topic["documentId"], {"status": LC.TOPIC_RESEARCHING})
 
     primary = topic["primaryKeyword"] or (topic["targetKeywords"] or [""])[0]
     try:
@@ -937,19 +938,19 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
             raise StrapiError(f"research failed quality gate: {'; '.join(errs)}")
         _append_state({"ts": _now_iso(), "event": "research_ok", "slug": slug, "facts": len(research.facts), "warnings": warns})
     except Exception as e:
-        client.update_topic(topic["documentId"], {"status": "failed", "lastError": f"research: {e}"})
+        client.update_topic(topic["documentId"], {"status": LC.TOPIC_FAILED, "lastError": f"research: {e}"})
         _append_state({"ts": _now_iso(), "event": "research_failed", "slug": slug, "error": str(e)})
         raise
 
     # draft
-    client.update_topic(topic["documentId"], {"status": "drafting"})
+    client.update_topic(topic["documentId"], {"status": LC.TOPIC_DRAFTING})
     try:
         _topic_budget_check(started_at, "draft")
         draft = draft_article(
             topic["title"], primary, research, target_words=topic["targetWordCount"], config=cfg
         )
     except Exception as e:
-        client.update_topic(topic["documentId"], {"status": "failed", "lastError": f"draft: {e}"})
+        client.update_topic(topic["documentId"], {"status": LC.TOPIC_FAILED, "lastError": f"draft: {e}"})
         _append_state({"ts": _now_iso(), "event": "draft_failed", "slug": slug, "error": str(e)})
         raise
 
@@ -977,6 +978,7 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
         sensitive=is_sensitive(topic["category"], title=topic["title"], slug=topic["slug"]),
         first_n_human_review=cfg.first_n_human_review,
         articles_reviewed=articles_reviewed,
+        needs_review_min=LC.NEEDS_REVIEW_MIN,
     )
 
     # write to Strapi
@@ -1033,7 +1035,7 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
     if write_errors:
         client.update_topic(
             topic["documentId"],
-            {"status": "failed", "lastError": "; ".join(write_errors)},
+            {"status": LC.TOPIC_FAILED, "lastError": "; ".join(write_errors)},
         )
         _append_state({"ts": _now_iso(), "event": "invariant_reject", "slug": slug, "errors": write_errors})
         return {
@@ -1063,7 +1065,7 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
             "excerpt": seo.excerpt,
             "seoScore": seo.seo_score,
             "confidence": seo.confidence,
-            "status": "draft",
+            "status": LC.ARTICLE_DRAFTED,
             **({"author": author_id} if author_id else {}),
         }
     )
@@ -1077,7 +1079,7 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
     # Sensitive topics are structurally quarantined (QUARANTINE -> never published).
     # The policy decision is stamped onto the article for the daily publish lane.
     published = False
-    topic_status = "in_review"
+    topic_status = LC.TOPIC_NEEDS_REVIEW
     cover_status = "skipped"
     if decision.decision == Decision.AUTO_PUBLISH:
         # Fail closed (t_8518b65e): the internal-link floor must hold on the
@@ -1098,8 +1100,9 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
             cover_status = f"internal-link blocked (fail closed): {floor_issues[0]}"
             client.update_article(
                 article_id,
-                {"status": "in_review", "topicDecision": decision.decision.value},
+                {"status": LC.ARTICLE_NEEDS_REVIEW, "topicDecision": decision.decision.value},
                 status="draft",
+                lifecycle=LC.NEEDS_REVIEW_PATH,
             )
             _append_state(
                 {
@@ -1117,13 +1120,14 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
                 client.update_article(
                     article_id,
                     {
-                        "status": "published",
+                        "status": LC.ARTICLE_PUBLISHED,
                         "publishedAt": _now_iso(),
                         "topicDecision": decision.decision.value,
                     },
                     status="published",
+                    lifecycle=LC.AUTO_PUBLISH_PATH,
                 )
-                topic_status = "published"
+                topic_status = LC.TOPIC_PUBLISHED
                 published = True
                 cover_status = "browser-receipt"
                 record_publish(
@@ -1136,8 +1140,9 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
                 cover_status = f"browser-blocked: {cover_reason}"
                 client.update_article(
                     article_id,
-                    {"status": "in_review", "topicDecision": decision.decision.value},
+                    {"status": LC.ARTICLE_NEEDS_REVIEW, "topicDecision": decision.decision.value},
                     status="draft",
+                    lifecycle=LC.NEEDS_REVIEW_PATH,
                 )
                 _append_state(
                     {
@@ -1148,20 +1153,22 @@ def draft_one(client: StrapiClient, cfg: Config, slug: str) -> dict:
                     }
                 )
     elif decision.decision == Decision.REJECT:
-        topic_status = "failed"
+        topic_status = LC.TOPIC_FAILED
         # Article was just created as a draft and is never published here, so
         # the enum flip belongs on the DRAFT layer (explicit, not inherited).
         client.update_article(
             article_id,
-            {"status": "rejected", "topicDecision": decision.decision.value},
+            {"status": LC.ARTICLE_REJECTED, "topicDecision": decision.decision.value},
             status="draft",
+            lifecycle=LC.REJECTED_PATH,
         )
     else:
         # QUARANTINE (sensitive) and NEEDS_REVIEW both land in_review for Guy.
         client.update_article(
             article_id,
-            {"status": "in_review", "topicDecision": decision.decision.value},
+            {"status": LC.ARTICLE_NEEDS_REVIEW, "topicDecision": decision.decision.value},
             status="draft",
+            lifecycle=LC.NEEDS_REVIEW_PATH,
         )
     client.update_topic(topic["documentId"], {"status": topic_status})
 
@@ -1380,6 +1387,34 @@ def main(argv: list[str] | None = None) -> int:
     client = StrapiClient(cfg)
 
     try:
+        if cmd == "actions":
+            # Lifecycle surface (t_37654836): what the machine says is possible
+            # for a state — the same actionsFor() the dashboard uses. Read-only,
+            # no Strapi contact.
+            from content_state import CONTENT_STATES, actions_for, can_publish
+
+            state = argv[1] if len(argv) > 1 else ""
+            if state not in CONTENT_STATES:
+                print(
+                    "usage: python -m engine.cli actions <state> — states: "
+                    + ", ".join(CONTENT_STATES),
+                    file=sys.stderr,
+                )
+                return 2
+            verdict = can_publish(state)
+            print(
+                json.dumps(
+                    {
+                        "state": state,
+                        "actions": list(actions_for(state)),
+                        "may_publish": verdict.allowed,
+                        "publish_code": verdict.code,
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+
         if cmd == "next":
             topics = client.list_pending_topics(limit=1)
             if not topics:

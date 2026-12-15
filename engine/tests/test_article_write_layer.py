@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import Config  # noqa: E402
 from strapi import StrapiClient  # noqa: E402
+import lifecycle  # noqa: E402
 
 LIVE_ENV = "NOMADOMICS_STRAPI_LIVE_TEST"
 
@@ -103,7 +104,12 @@ def test_default_write_targets_the_draft_layer():
 
 def test_explicit_published_targets_the_published_layer():
     client, http = make_client()
-    client.update_article("doc-1", {"status": "published"}, status="published")
+    client.update_article(
+        "doc-1",
+        {"status": lifecycle.ARTICLE_PUBLISHED},
+        status="published",
+        lifecycle=lifecycle.PUBLISH_LANE_PATH,
+    )
     assert http.calls[-1]["params"] == {"status": "published"}
 
 
@@ -125,16 +131,66 @@ def test_write_through_cannot_change_the_app_status():
     """
     client, http = make_client()
     with pytest.raises(ValueError):
-        client.update_article("doc-1", {"status": "in_review"}, status=None)
+        client.update_article(
+            "doc-1",
+            {"status": lifecycle.ARTICLE_NEEDS_REVIEW},
+            status=None,
+            lifecycle=lifecycle.NEEDS_REVIEW_PATH,
+        )
     assert http.calls == []
 
 
 def test_draft_layer_app_status_change_is_allowed():
     """The withdrawal path itself stays open: `?status=draft` (the default)."""
     client, http = make_client()
-    client.update_article("doc-1", {"status": "in_review"}, status="draft")
+    client.update_article(
+        "doc-1",
+        {"status": lifecycle.ARTICLE_NEEDS_REVIEW},
+        status="draft",
+        lifecycle=lifecycle.NEEDS_REVIEW_PATH,
+    )
     assert http.calls[-1]["params"] == {"status": "draft"}
-    assert http.calls[-1]["json"] == {"data": {"status": "in_review"}}
+    assert http.calls[-1]["json"] == {"data": {"status": lifecycle.ARTICLE_NEEDS_REVIEW}}
+
+
+def test_app_status_write_without_a_lifecycle_path_is_refused():
+    """DriftGuard (t_37654836): every article app-status change must declare the
+    canonical transition it claims. A bare status flip is returned as a refusal
+    (code `missing_lifecycle`) and no HTTP call is made."""
+    client, http = make_client()
+    result = client.update_article("doc-1", {"status": "in_review"}, status="draft")
+    assert result["refusal"]["code"] == "missing_lifecycle"
+    assert http.calls == []
+
+
+def test_published_to_drafted_transition_is_refused_with_a_code():
+    """Terminal absorption (t_37654836): a published article can never go back
+    to a draft state. The guard refuses with the `terminal_state` code and no
+    request leaves the process — the legacy `drafted` mapping still resolves to
+    the `draft` enum, so this is the compatibility-mapped version of
+    published -> draft."""
+    client, http = make_client()
+    result = client.update_article(
+        "doc-1",
+        {"status": lifecycle.ARTICLE_DRAFTED},
+        status="draft",
+        lifecycle=("published", "drafted"),
+    )
+    assert result["data"] is None
+    assert result["refusal"]["code"] == "terminal_state"
+    assert http.calls == []
+
+
+def test_lifecycle_path_must_map_to_the_same_enum_value():
+    client, http = make_client()
+    result = client.update_article(
+        "doc-1",
+        {"status": "draft"},
+        status="draft",
+        lifecycle=lifecycle.NEEDS_REVIEW_PATH,
+    )
+    assert result["refusal"]["code"] == "compatibility_mismatch"
+    assert http.calls == []
 
 
 def test_publishedat_in_the_payload_is_not_a_publish_mechanism():

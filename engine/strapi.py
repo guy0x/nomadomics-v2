@@ -9,6 +9,7 @@ import urllib.parse
 from typing import Optional
 
 from config import Config
+from content_state import article_status_for, transition_path
 
 
 class StrapiError(Exception):
@@ -105,7 +106,12 @@ class StrapiClient:
     _ARTICLE_WRITE_STATUSES = (None, "draft", "published")
 
     def update_article(
-        self, document_id: str, fields: dict, *, status: Optional[str] = "draft"
+        self,
+        document_id: str,
+        fields: dict,
+        *,
+        status: Optional[str] = "draft",
+        lifecycle: tuple[str, ...] | None = None,
     ) -> dict:
         """PUT an article update, explicit about WHICH layer it lands on.
 
@@ -149,7 +155,35 @@ class StrapiClient:
                 f"update_article: status must be one of "
                 f"{self._ARTICLE_WRITE_STATUSES!r}, got {status!r}"
             )
-        app_status = fields.get("status")
+        payload = dict(fields)
+        app_status = payload.get("status")
+        if app_status is not None:
+            if lifecycle is None:
+                return {
+                    "data": None,
+                    "refusal": {
+                        "code": "missing_lifecycle",
+                        "message": "An article status change requires a content lifecycle path.",
+                    },
+                }
+            verdict = transition_path(lifecycle)
+            if not verdict.allowed:
+                return {
+                    "data": None,
+                    "refusal": {"code": verdict.code, "message": verdict.message},
+                }
+            expected_status = article_status_for(lifecycle[-1])
+            if str(app_status) != expected_status:
+                return {
+                    "data": None,
+                    "refusal": {
+                        "code": "compatibility_mismatch",
+                        "message": (
+                            f"{lifecycle[-1]} maps to article status {expected_status!r}, "
+                            f"not {app_status!r}."
+                        ),
+                    },
+                }
         if status is None and app_status is not None and str(app_status) != "published":
             raise ValueError(
                 f"update_article: refusing a write-through PUT that sets the "
@@ -161,7 +195,7 @@ class StrapiClient:
             )
         params = {"status": status} if status else None
         return self._request(
-            "PUT", f"/api/articles/{document_id}", {"data": fields}, params=params
+            "PUT", f"/api/articles/{document_id}", {"data": payload}, params=params
         )
 
     # Which draft&publish layer a READ lands on. Strapi v5 serves the PUBLISHED

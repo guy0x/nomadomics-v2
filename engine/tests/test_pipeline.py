@@ -67,7 +67,7 @@ class FakeStrapi:
         self.articles.append(doc)
         return {"data": doc}
 
-    def update_article(self, doc_id, fields, *, status="draft"):
+    def update_article(self, doc_id, fields, *, status="draft", lifecycle=None):
         # status records WHICH layer the write targeted (t_60ad2c8e): "draft"
         # for every non-publish path, "published" only for the publish step.
         self.published.append((doc_id, fields, status))

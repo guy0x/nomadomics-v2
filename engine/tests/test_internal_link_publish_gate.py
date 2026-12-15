@@ -215,7 +215,7 @@ class FakeClient:
             return {"data": [a for a in self.articles if a.get("status") == "published"]}
         return {"data": []}
 
-    def update_article(self, doc_id, fields, *, status="draft"):
+    def update_article(self, doc_id, fields, *, status="draft", lifecycle=None):
         self.updates.append((doc_id, fields, status))
 
     def close(self):

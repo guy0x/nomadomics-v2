@@ -32,6 +32,7 @@ from llm import (
     stage_chain,
 )
 from strapi import StrapiClient, StrapiError
+import lifecycle
 from invariants import (
     article_invariant_errors,
     ensure_internal_links,
@@ -1569,13 +1570,15 @@ def publish_one(
             "bodyMarkdown": new_md,
             "metaTitle": new_meta_title,
             "metaDescription": new_meta_desc,
-            "status": "published",
+            "status": lifecycle.ARTICLE_PUBLISHED,
             "publishedAt": _now_iso(),
         }
         # THE publish step (t_60ad2c8e): the only place in the engine that may
         # write the published layer. `status="published"` is required — the
         # default is "draft", which would leave the article half-updated.
-        client.update_article(doc_id, update_payload, status="published")
+        client.update_article(
+            doc_id, update_payload, status="published", lifecycle=lifecycle.PUBLISH_LANE_PATH
+        )
         result["publishedAt"] = update_payload["publishedAt"]
 
         # Cover release is browser-account Gemini only in the canonical lane.
