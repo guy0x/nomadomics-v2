@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { originalPublicationDate } from "@/lib/publication-dates";
+import { effectiveDisplayDate } from "@/lib/publication-dates";
 import { getPublishedArticles } from "@/lib/strapi";
 
 export const revalidate = 3600;
@@ -21,9 +21,9 @@ export async function GET() {
   const items = articles
     .map((a) => {
       const link = `${SITE_URL}/${a.slug}`;
-      const original = originalPublicationDate(a);
-      const pubDate = original
-        ? new Date(original).toUTCString()
+      const displayed = effectiveDisplayDate(a);
+      const pubDate = displayed
+        ? new Date(displayed).toUTCString()
         : new Date(a.createdAt).toUTCString();
       const excerpt = escapeXml(a.excerpt ?? "");
       return `    <item>

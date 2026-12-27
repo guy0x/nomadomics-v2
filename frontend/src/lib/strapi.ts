@@ -5,7 +5,7 @@
  * are statically generated and revalidated in the background.
  */
 
-import { CORRECTIVE_PUBLICATIONS, registryFilter, validateCorrectionRows, mergeCorrectedChronology } from "./publication-dates.ts";
+import { DATE_REGISTRY, registryFilter, validateCorrectionRows, mergeCorrectedChronology } from "./publication-dates.ts";
 
 const STRAPI_URL = process.env.STRAPI_URL ?? "http://localhost:1337";
 const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN ?? "";
@@ -99,14 +99,14 @@ async function strapiFetch<T>(path: string, revalidate = REVALIDATE): Promise<T 
 /** Read exactly the bounded published correction set; never use drafts or fabricate missing rows. */
 async function getCorrectedPublishedArticles(): Promise<StrapiArticle[]> {
   const json = await strapiFetch<StrapiListResponse<StrapiArticle>>(
-    `/api/articles?status=published&filters[status][$eq]=published&${registryFilter("in")}&pagination[pageSize]=${CORRECTIVE_PUBLICATIONS.length+1}&populate=author`
+    `/api/articles?status=published&filters[status][$eq]=published&${registryFilter("in")}&pagination[pageSize]=${DATE_REGISTRY.length+1}&populate=author`
   );
   if (!json) return [];
   return validateCorrectionRows(json.data);
 }
 const correctionExclusion = registryFilter("notIn");
 
-/** Published articles in original publication chronology, retaining existing 100 limit. */
+/** Published articles in effective displayed date chronology, retaining existing 100 limit. */
 export async function getPublishedArticles(): Promise<StrapiArticle[]> {
   const [json, correction] = await Promise.all([
     strapiFetch<StrapiListResponse<StrapiArticle>>(
@@ -143,7 +143,7 @@ export async function getAuthorBySlug(slug: string): Promise<StrapiAuthor | null
   return json?.data[0] ?? null;
 }
 
-/** An author's published articles, newest original publication first. */
+/** An author's published articles, newest effective displayed date first. */
 export async function getArticlesByAuthor(documentId: string): Promise<StrapiArticle[]> {
   const [json, correction] = await Promise.all([
     strapiFetch<StrapiListResponse<StrapiArticle>>(

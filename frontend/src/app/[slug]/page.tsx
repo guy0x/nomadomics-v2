@@ -200,7 +200,7 @@ export default async function ArticlePage({
                   <Clock className="h-4 w-4" />
                   {mins} min read
                 </span>
-                {published && <span>{dates.showSeparateDates ? "Published" : "Updated"} {published}</span>}
+                {published && <span>{dates.displayLabel} {published}</span>}
                 {dates.showSeparateDates && modified && <span>Updated {modified}</span>}
                 <AdvertiserDisclosure />
               </div>
