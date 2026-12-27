@@ -67,22 +67,34 @@ test("bounded multi-correction registry orders independent restamps and preserve
  assert.throws(()=>validateRegistry([second,second]),/duplicate/);
  assert.throws(()=>validateRegistry([second,{...second,documentId:"another2"}]),/duplicate/);
  assert.throws(()=>validateRegistry([{...second,originalPublishedAt:"2026-10-11"}]),/invalid/);
- assert.throws(()=>validateRegistry(Array.from({length:7},(_,i)=>({...second,documentId:"x"+i,slug:"x-"+i}))),/bound/);
+ assert.throws(()=>validateRegistry(Array.from({length:26},(_,i)=>({...second,documentId:"x"+i,slug:"x-"+i}))),/bound/);
  const q=new URLSearchParams(registryFilter("notIn",records));
  assert.equal(q.get("filters[documentId][$notIn][0]"),CORRECTIVE_PUBLICATION.documentId);
  assert.equal(q.get("filters[documentId][$notIn][1]"),second.documentId);
 });
 
-test("exact six-date registry preserves every original and list cap after simulated simultaneous restamps",()=>{
- assert.equal(CORRECTIVE_PUBLICATIONS.length,6);
+test("exact 25-date registry preserves every original and list cap after simulated simultaneous restamps",()=>{
+ assert.equal(CORRECTIVE_PUBLICATIONS.length,25);
  const corrected=CORRECTIVE_PUBLICATIONS.map(r=>({...base,...r,publishedAt:"2026-12-28T12:00:00.000Z"}));
  const ordinary=Array.from({length:100},(_,i)=>({...base,documentId:"ordinary"+i,slug:"ordinary-"+i,publishedAt: i<95?"2026-12-09T00:00:00.000Z":"2026-09-01T00:00:00.000Z"}));
  const combined=mergeCorrectedChronology(ordinary,corrected);
  assert.equal(combined.length,100);
- assert.equal(combined.filter(x=>CORRECTIVE_PUBLICATIONS.some(r=>r.documentId===x.documentId)).length,5);
- assert.equal(combined.at(-1)?.documentId,"pzkbhx7aei5fahr7vvvubyvs");
- assert.equal(combined.some(r=>r.documentId==="oxrex5hi3gm4ew9nk2n10tez"),false);
- assert.equal(new URLSearchParams(registryFilter("in")).size,6);
- assert.equal(new URLSearchParams(registryFilter("notIn")).size,6);
+ assert.equal(new Set(combined.map(r=>r.documentId)).size,100);
+ const expected=[...ordinary,...corrected].sort((a,b)=>Date.parse(originalPublicationDate(b)??"")-Date.parse(originalPublicationDate(a)??"")).slice(0,100);
+ assert.deepEqual(combined.map(r=>r.documentId),expected.map(r=>r.documentId));
+ assert.ok(combined.some(r=>r.documentId===CORRECTIVE_PUBLICATION.documentId)===expected.some(r=>r.documentId===CORRECTIVE_PUBLICATION.documentId));
+ assert.equal(new URLSearchParams(registryFilter("in")).size,25);
+ assert.equal(new URLSearchParams(registryFilter("notIn")).size,25);
  for(const row of corrected)assert.equal(originalPublicationDate(row),row.originalPublishedAt);
+});
+
+test("19 prospective origins keep existing label until actual restamp, previous six retain separate date display",()=>{
+ const records=CORRECTIVE_PUBLICATIONS;
+ for(const [i,r] of records.entries()){
+  const article={...base,...r,publishedAt:r.originalPublishedAt};
+  assert.equal(publicDateFields(article).published,r.originalPublishedAt);
+  assert.equal(publicDateFields(article).showSeparateDates,i<6);
+  assert.equal(publicDateFields({...article,publishedAt:"2026-12-29T12:00:00.000Z"}).showSeparateDates,true);
+ }
+ assert.equal(publicDateFields(base).showSeparateDates,false);
 });
