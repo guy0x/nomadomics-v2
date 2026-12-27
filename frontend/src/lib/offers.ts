@@ -225,3 +225,12 @@ export function defaultOfferForCategory(categorySlug: string): Offer | undefined
       return undefined;
   }
 }
+
+/** Article-scoped editorial suppression; shared offer and referral configuration stay unchanged. */
+export function articleOffersFor(slug: string, categorySlug: string): { commercial: ArticleCommercial | undefined; stickyOffer: Offer | undefined } {
+  if (slug === "multi-currency-accounts" || slug === "best-vpns-for-traveling") {
+    return { commercial: undefined, stickyOffer: undefined };
+  }
+  const commercial = commercialForSlug(slug);
+  return { commercial, stickyOffer: commercial?.stickyOffer ?? defaultOfferForCategory(categorySlug) };
+}

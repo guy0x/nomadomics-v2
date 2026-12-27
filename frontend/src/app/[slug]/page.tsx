@@ -9,7 +9,7 @@ import {
 } from "@/lib/strapi";
 import { publicDateFields } from "@/lib/publication-dates";
 import { categoryForSlug } from "@/lib/categories";
-import { commercialForSlug, defaultOfferForCategory, isMonetized } from "@/lib/offers";
+import { articleOffersFor, isMonetized } from "@/lib/offers";
 import { renderBody } from "@/components/renderBody";
 import QuickVerdict from "@/components/QuickVerdict";
 import ComparisonTable from "@/components/ComparisonTable";
@@ -95,8 +95,7 @@ export default async function ArticlePage({
   if (!article) notFound();
 
   const category = categoryForSlug(article.slug);
-  const commercial = commercialForSlug(article.slug);
-  const stickyOffer = commercial?.stickyOffer ?? defaultOfferForCategory(category.slug);
+  const { commercial, stickyOffer } = articleOffersFor(article.slug, category.slug);
   const { content, toc } = renderBody(article.bodyMarkdown);
   const mins = readingTimeMinutes(article.bodyMarkdown);
   const dates = publicDateFields(article);
