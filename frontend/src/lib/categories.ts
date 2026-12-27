@@ -51,6 +51,32 @@ export const CATEGORIES: Category[] = [
   },
 ];
 
+/** Exact reviewed editorial category overrides. No wildcard or new-slug reassignment. */
+const EXACT_EDITORIAL_CATEGORIES: Readonly<Record<string, string>> = {
+  "best-countries-for-remote-workers": "cities",
+  "best-esim-plans-for-digital-nomads": "gear",
+  "cash-vs-card-abroad": "banking",
+  "cost-of-living-bangkok-digital-nomads": "cities",
+  "cost-of-living-barcelona-digital-nomads": "cities",
+  "cost-of-living-berlin-digital-nomads": "cities",
+  "cost-of-living-buenos-aires-digital-nomads": "cities",
+  "cost-of-living-chiang-mai": "cities",
+  "cost-of-living-da-nang-digital-nomads": "cities",
+  "cost-of-living-ho-chi-minh-city-nomads": "cities",
+  "cost-of-living-mexico-city": "cities",
+  "cost-of-living-tbilisi-digital-nomads": "cities",
+  "digital-nomad-communities-every-major-hub": "cities",
+  "electricity-voltage-plugs-abroad": "gear",
+  "feie-guide-for-digital-nomads": "taxes",
+  "get-paid-freelancer-abroad": "banking",
+  "long-stay-travel-gear-essentials": "gear",
+  "manage-files-offline-on-travel-days": "gear",
+  "phone-tethering-vs-portable-hotspot": "gear",
+  "portable-wifi-vs-esim-vs-local-sim": "gear",
+  "satellite-internet-for-digital-nomads": "gear",
+  "satellite-messaging-in-remote-areas": "gear",
+};
+
 /** slug substring -> category slug. Order matters: first match wins. */
 const SLUG_CATEGORY_MAP: Array<[string, string]> = [
   ["data-backup-strategy-digital-nomads", "gear"],
@@ -73,13 +99,21 @@ const SLUG_CATEGORY_MAP: Array<[string, string]> = [
   ["cities", "cities"],
 ];
 
-export function categoryForSlug(articleSlug: string): Category {
+/** Existing mapping preserves offer eligibility and recommendation ordering independently of editorial taxonomy. */
+export function legacyCategoryForSlug(articleSlug: string): Category {
   for (const [needle, cat] of SLUG_CATEGORY_MAP) {
     if (articleSlug.includes(needle)) {
       return CATEGORIES.find((c) => c.slug === cat) ?? CATEGORIES[0];
     }
   }
   return CATEGORIES[2]; // default: travel
+}
+
+export function categoryForSlug(articleSlug: string): Category {
+  if (Object.prototype.hasOwnProperty.call(EXACT_EDITORIAL_CATEGORIES, articleSlug)) {
+    return CATEGORIES.find((c) => c.slug === EXACT_EDITORIAL_CATEGORIES[articleSlug]) ?? CATEGORIES[0];
+  }
+  return legacyCategoryForSlug(articleSlug);
 }
 
 export function getCategory(slug: string): Category | undefined {

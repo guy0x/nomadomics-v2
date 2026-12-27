@@ -8,7 +8,7 @@ import {
   readingTimeMinutes,
 } from "@/lib/strapi";
 import { publicDateFields } from "@/lib/publication-dates";
-import { categoryForSlug } from "@/lib/categories";
+import { categoryForSlug, legacyCategoryForSlug } from "@/lib/categories";
 import { articleOffersFor, isMonetized } from "@/lib/offers";
 import { renderBody } from "@/components/renderBody";
 import QuickVerdict from "@/components/QuickVerdict";
@@ -95,7 +95,8 @@ export default async function ArticlePage({
   if (!article) notFound();
 
   const category = categoryForSlug(article.slug);
-  const { commercial, stickyOffer } = articleOffersFor(article.slug, category.slug);
+  const legacyCategory = legacyCategoryForSlug(article.slug);
+  const { commercial, stickyOffer } = articleOffersFor(article.slug, legacyCategory.slug);
   const { content, toc } = renderBody(article.bodyMarkdown);
   const mins = readingTimeMinutes(article.bodyMarkdown);
   const dates = publicDateFields(article);
@@ -107,8 +108,8 @@ export default async function ArticlePage({
   const related = all
     .filter((a) => a.slug !== article.slug)
     .sort((a, b) => {
-      const ac = categoryForSlug(a.slug).slug === category.slug ? 0 : 1;
-      const bc = categoryForSlug(b.slug).slug === category.slug ? 0 : 1;
+      const ac = legacyCategoryForSlug(a.slug).slug === legacyCategory.slug ? 0 : 1;
+      const bc = legacyCategoryForSlug(b.slug).slug === legacyCategory.slug ? 0 : 1;
       return ac - bc;
     })
     .slice(0, 3);
