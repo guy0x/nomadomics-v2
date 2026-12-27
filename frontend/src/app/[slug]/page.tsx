@@ -225,7 +225,7 @@ export default async function ArticlePage({
             )}
 
             {/* Body */}
-            <div className="article-body mt-8">{content}</div>
+            <div className="article-body mt-8" style={article.slug === "best-vpns-for-traveling" ? { overflowWrap: "anywhere" } : undefined}>{content}</div>
 
             {commercial?.comparison && (
               <ComparisonTable table={commercial.comparison} slug={article.slug} />
