@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {CORRECTIVE_PUBLICATION, originalPublicationDate, publicDateFields, mergeCorrectedChronology} from "./publication-dates.ts";
+import {CORRECTIVE_PUBLICATION, CORRECTIVE_PUBLICATIONS, originalPublicationDate, publicDateFields, mergeCorrectedChronology,validateRegistry,registryFilter,validateCorrectionRows} from "./publication-dates.ts";
 import {getPublishedArticles,getArticlesByAuthor,getArticleBySlug} from "./strapi.ts";
 const base={slug:"uncorrected",documentId:"other",status:"published",publishedAt:"2026-10-10T00:00:00.000Z",updatedAt:"2026-12-27T11:00:00.000Z",createdAt:"2026-10-01T00:00:00.000Z"};
 const correction={...base,...CORRECTIVE_PUBLICATION,publishedAt:"2026-12-27T11:00:00.000Z",author:{documentId:"author-a"}};
@@ -14,14 +14,14 @@ test("audited original date survives a republish without mutating raw CMS stamp"
 });
 test("single original-date correction preserves cap and prevents displacement",()=>{
  const all=Array.from({length:100},(_,i)=>({...base,documentId:"other-"+i,slug:"other-"+i}));
- const actual=mergeCorrectedChronology(all,correction);
+ const actual=mergeCorrectedChronology(all,[correction]);
  assert.equal(actual.length,100);assert.equal(actual[99].documentId,"other-99");
  assert.equal(actual.some(r=>r.documentId===correction.documentId),false);
- const sorted=mergeCorrectedChronology([base,{...base,documentId:"old",publishedAt:"2026-10-01T00:00:00.000Z"}],correction);
+ const sorted=mergeCorrectedChronology([base,{...base,documentId:"old",publishedAt:"2026-10-01T00:00:00.000Z"}],[correction]);
  assert.deepEqual(sorted.map(r=>r.documentId),["other",correction.documentId,"old"]);
- assert.throws(()=>mergeCorrectedChronology([correction],null),/exclusion/);
- assert.throws(()=>mergeCorrectedChronology([base],{...correction,slug:"wrong"}),/mismatch/);
- assert.deepEqual(mergeCorrectedChronology([base],null),[base]);
+ assert.throws(()=>mergeCorrectedChronology([correction],[]),/exclusion/);
+ assert.throws(()=>mergeCorrectedChronology([base],[{...correction,slug:"wrong"}]),/mismatch/);
+ assert.deepEqual(mergeCorrectedChronology([base],[]),[base]);
 });
 test("actual data layer uses explicit published scope, excludes correction then merges exact row, author isolated",async()=>{
  const orig=globalThis.fetch;const paths:string[]=[];
@@ -29,9 +29,9 @@ test("actual data layer uses explicit published scope, excludes correction then 
    const u=new URL(String(input));paths.push(u.search);
    assert.equal(u.searchParams.get("status"),"published");
    assert.equal(u.searchParams.get("filters[status][$eq]"),"published");
-   if(u.searchParams.get("filters[documentId][$eq]"))return new Response(JSON.stringify({data:[correction]}));
+   if(u.searchParams.get("filters[documentId][$in][0]"))return new Response(JSON.stringify({data:[correction]}));
    if(u.searchParams.get("filters[slug][$eq]"))return new Response(JSON.stringify({data:[correction]}));
-   assert.equal(u.searchParams.get("filters[documentId][$ne]"),CORRECTIVE_PUBLICATION.documentId);
+   assert.equal(u.searchParams.get("filters[documentId][$notIn][0]"),CORRECTIVE_PUBLICATION.documentId);
    return new Response(JSON.stringify({data:[base]}));
  };
  try{
@@ -46,10 +46,43 @@ test("no fabricated correction if published row is absent; duplicate identity fa
  const orig=globalThis.fetch;let duplicate=false;
  globalThis.fetch=async(input)=>{
    const u=new URL(String(input));
-   return new Response(JSON.stringify({data:u.searchParams.has("filters[documentId][$eq]")?(duplicate?[correction,correction]:[]):[base]}));
+   return new Response(JSON.stringify({data:u.searchParams.has("filters[documentId][$in][0]")?(duplicate?[correction,correction]:[]):[base]}));
  };
  try{
   assert.deepEqual((await getPublishedArticles()).map(r=>r.documentId),["other"]);
   duplicate=true;await assert.rejects(getPublishedArticles(),/identity\/status mismatch/);
  }finally{globalThis.fetch=orig}
+});
+
+test("bounded multi-correction registry orders independent restamps and preserves exact identities",()=>{
+ const second={documentId:"another1",slug:"another-1",originalPublishedAt:"2026-10-11T00:00:00.000Z"};
+ const records=[CORRECTIVE_PUBLICATION,second];
+ const c2={...base,...second,publishedAt:"2026-12-28T11:00:00.000Z"};
+ assert.deepEqual(mergeCorrectedChronology([base],[correction,c2],100,records).map(r=>r.documentId),[c2.documentId,base.documentId,correction.documentId]);
+ assert.equal(originalPublicationDate(c2,records),second.originalPublishedAt);
+ assert.deepEqual(mergeCorrectedChronology([base],[c2],100,records).map(r=>r.documentId),[c2.documentId,base.documentId]);
+ assert.throws(()=>validateCorrectionRows([c2,c2],records),/mismatch/);
+ assert.throws(()=>validateCorrectionRows([{...c2,status:"draft"}],records),/mismatch/);
+ assert.throws(()=>mergeCorrectedChronology([c2],[correction],100,records),/exclusion/);
+ assert.throws(()=>validateRegistry([second,second]),/duplicate/);
+ assert.throws(()=>validateRegistry([second,{...second,documentId:"another2"}]),/duplicate/);
+ assert.throws(()=>validateRegistry([{...second,originalPublishedAt:"2026-10-11"}]),/invalid/);
+ assert.throws(()=>validateRegistry(Array.from({length:7},(_,i)=>({...second,documentId:"x"+i,slug:"x-"+i}))),/bound/);
+ const q=new URLSearchParams(registryFilter("notIn",records));
+ assert.equal(q.get("filters[documentId][$notIn][0]"),CORRECTIVE_PUBLICATION.documentId);
+ assert.equal(q.get("filters[documentId][$notIn][1]"),second.documentId);
+});
+
+test("exact six-date registry preserves every original and list cap after simulated simultaneous restamps",()=>{
+ assert.equal(CORRECTIVE_PUBLICATIONS.length,6);
+ const corrected=CORRECTIVE_PUBLICATIONS.map(r=>({...base,...r,publishedAt:"2026-12-28T12:00:00.000Z"}));
+ const ordinary=Array.from({length:100},(_,i)=>({...base,documentId:"ordinary"+i,slug:"ordinary-"+i,publishedAt: i<95?"2026-12-09T00:00:00.000Z":"2026-09-01T00:00:00.000Z"}));
+ const combined=mergeCorrectedChronology(ordinary,corrected);
+ assert.equal(combined.length,100);
+ assert.equal(combined.filter(x=>CORRECTIVE_PUBLICATIONS.some(r=>r.documentId===x.documentId)).length,5);
+ assert.equal(combined.at(-1)?.documentId,"pzkbhx7aei5fahr7vvvubyvs");
+ assert.equal(combined.some(r=>r.documentId==="oxrex5hi3gm4ew9nk2n10tez"),false);
+ assert.equal(new URLSearchParams(registryFilter("in")).size,6);
+ assert.equal(new URLSearchParams(registryFilter("notIn")).size,6);
+ for(const row of corrected)assert.equal(originalPublicationDate(row),row.originalPublishedAt);
 });
