@@ -5,6 +5,8 @@
  * are statically generated and revalidated in the background.
  */
 
+import { CORRECTIVE_PUBLICATION, isCorrectedDocument, mergeCorrectedChronology } from "./publication-dates.ts";
+
 const STRAPI_URL = process.env.STRAPI_URL ?? "http://localhost:1337";
 const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN ?? "";
 
@@ -94,18 +96,35 @@ async function strapiFetch<T>(path: string, revalidate = REVALIDATE): Promise<T 
   }
 }
 
-/** All published articles, newest first, with their byline. Empty when Strapi is unreachable. */
-export async function getPublishedArticles(): Promise<StrapiArticle[]> {
+/** Fetch only the exact published correction row; never use draft or synthesize a missing row. */
+async function getCorrectedPublishedArticle(): Promise<StrapiArticle | null> {
   const json = await strapiFetch<StrapiListResponse<StrapiArticle>>(
-    `/api/articles?filters[status][$eq]=published&sort=publishedAt:desc&pagination[pageSize]=100&populate=author`
+    `/api/articles?status=published&filters[status][$eq]=published&filters[documentId][$eq]=${encodeURIComponent(CORRECTIVE_PUBLICATION.documentId)}&pagination[pageSize]=2&populate=author`
   );
-  return json?.data ?? [];
+  if (!json) return null;
+  if (json.data.length > 1 || (json.data[0] && !isCorrectedDocument(json.data[0]))) {
+    throw new Error("corrected published article identity/status mismatch");
+  }
+  return json.data[0] ?? null;
+}
+
+const correctionExclusion = `filters[documentId][$ne]=${encodeURIComponent(CORRECTIVE_PUBLICATION.documentId)}`;
+
+/** Published articles in original publication chronology, retaining existing 100 limit. */
+export async function getPublishedArticles(): Promise<StrapiArticle[]> {
+  const [json, correction] = await Promise.all([
+    strapiFetch<StrapiListResponse<StrapiArticle>>(
+      `/api/articles?status=published&filters[status][$eq]=published&${correctionExclusion}&sort=publishedAt:desc&pagination[pageSize]=100&populate=author`
+    ),
+    getCorrectedPublishedArticle(),
+  ]);
+  return mergeCorrectedChronology(json?.data ?? [], correction);
 }
 
 /** A single published article by slug, or null. */
 export async function getArticleBySlug(slug: string): Promise<StrapiArticle | null> {
   const json = await strapiFetch<StrapiListResponse<StrapiArticle>>(
-    `/api/articles?filters[slug][$eq]=${encodeURIComponent(
+    `/api/articles?status=published&filters[slug][$eq]=${encodeURIComponent(
       slug
     )}&filters[status][$eq]=published&pagination[pageSize]=1&populate=author`
   );
@@ -128,14 +147,17 @@ export async function getAuthorBySlug(slug: string): Promise<StrapiAuthor | null
   return json?.data[0] ?? null;
 }
 
-/** An author's published articles, newest first. */
+/** An author's published articles, newest original publication first. */
 export async function getArticlesByAuthor(documentId: string): Promise<StrapiArticle[]> {
-  const json = await strapiFetch<StrapiListResponse<StrapiArticle>>(
-    `/api/articles?filters[author][documentId][$eq]=${encodeURIComponent(
-      documentId
-    )}&filters[status][$eq]=published&sort=publishedAt:desc&pagination[pageSize]=100&populate=author`
-  );
-  return json?.data ?? [];
+  const [json, correction] = await Promise.all([
+    strapiFetch<StrapiListResponse<StrapiArticle>>(
+      `/api/articles?status=published&filters[author][documentId][$eq]=${encodeURIComponent(
+        documentId
+      )}&filters[status][$eq]=published&${correctionExclusion}&sort=publishedAt:desc&pagination[pageSize]=100&populate=author`
+    ),
+    getCorrectedPublishedArticle(),
+  ]);
+  return mergeCorrectedChronology(json?.data ?? [], correction?.author?.documentId === documentId ? correction : null);
 }
 
 /** Slugs of all published articles (for generateStaticParams). */

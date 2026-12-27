@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { originalPublicationDate } from "@/lib/publication-dates";
 import { getPublishedArticles } from "@/lib/strapi";
 
 export const revalidate = 3600;
@@ -20,8 +21,9 @@ export async function GET() {
   const items = articles
     .map((a) => {
       const link = `${SITE_URL}/${a.slug}`;
-      const pubDate = a.publishedAt
-        ? new Date(a.publishedAt).toUTCString()
+      const original = originalPublicationDate(a);
+      const pubDate = original
+        ? new Date(original).toUTCString()
         : new Date(a.createdAt).toUTCString();
       const excerpt = escapeXml(a.excerpt ?? "");
       return `    <item>

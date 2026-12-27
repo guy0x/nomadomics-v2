@@ -7,6 +7,7 @@ import {
   getPublishedArticles,
   readingTimeMinutes,
 } from "@/lib/strapi";
+import { publicDateFields } from "@/lib/publication-dates";
 import { categoryForSlug } from "@/lib/categories";
 import { commercialForSlug, defaultOfferForCategory, isMonetized } from "@/lib/offers";
 import { renderBody } from "@/components/renderBody";
@@ -62,7 +63,7 @@ export async function generateMetadata({
       description,
       url,
       type: "article",
-      publishedTime: article.publishedAt ?? undefined,
+      publishedTime: publicDateFields(article).published ?? undefined,
       modifiedTime: article.updatedAt,
       images: [{ url: ogImageFor(article.slug), width: 1200, height: 630, alt: title }],
     },
@@ -98,7 +99,9 @@ export default async function ArticlePage({
   const stickyOffer = commercial?.stickyOffer ?? defaultOfferForCategory(category.slug);
   const { content, toc } = renderBody(article.bodyMarkdown);
   const mins = readingTimeMinutes(article.bodyMarkdown);
-  const published = formatDate(article.publishedAt);
+  const dates = publicDateFields(article);
+  const published = formatDate(dates.published);
+  const modified = formatDate(dates.modified);
 
   // Related articles: same category first, then newest
   const all = await getPublishedArticles();
@@ -116,7 +119,7 @@ export default async function ArticlePage({
     "@type": "BlogPosting",
     headline: article.title,
     description: article.metaDescription ?? article.excerpt ?? undefined,
-    datePublished: article.publishedAt ?? undefined,
+    datePublished: dates.published ?? undefined,
     dateModified: article.updatedAt,
     mainEntityOfPage: `${SITE_URL}/${article.slug}`,
     author: article.author
@@ -197,7 +200,8 @@ export default async function ArticlePage({
                   <Clock className="h-4 w-4" />
                   {mins} min read
                 </span>
-                {published && <span>Updated {published}</span>}
+                {published && <span>{dates.showSeparateDates ? "Published" : "Updated"} {published}</span>}
+                {dates.showSeparateDates && modified && <span>Updated {modified}</span>}
                 <AdvertiserDisclosure />
               </div>
             </header>
