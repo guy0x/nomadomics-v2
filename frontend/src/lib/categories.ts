@@ -53,6 +53,7 @@ export const CATEGORIES: Category[] = [
 
 /** slug substring -> category slug. Order matters: first match wins. */
 const SLUG_CATEGORY_MAP: Array<[string, string]> = [
+  ["data-backup-strategy-digital-nomads", "gear"],
   ["multi-currency", "banking"],
   ["credit-card", "banking"],
   ["atm", "banking"],
