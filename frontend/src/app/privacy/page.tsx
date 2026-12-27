@@ -24,7 +24,7 @@ import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/contact";
  * the same change.
  */
 
-const LAST_UPDATED = "20 September 2026";
+const LAST_UPDATED = "27 December 2026";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -42,10 +42,8 @@ export default function PrivacyPage() {
 
       <div className="article-body mt-8">
         <p>
-          Nomadomics publishes practical guides for people who earn in one
-          currency and live in another. This page explains what data we collect
-          when you read it, what we do with that data, and what you can ask us to
-          do about it. It is written to be read.
+          This page explains what data Nomadomics collects, why, and what you
+          can ask us to do about it.
         </p>
 
         <h2 id="in-short">In short</h2>
@@ -56,8 +54,8 @@ export default function PrivacyPage() {
             order to read anything.
           </li>
           <li>
-            We use <strong>no advertising cookies and no third-party ad
-            trackers</strong>. We do not sell or share personal information.
+            We use <strong>no cookies and no third-party ad trackers</strong>.
+            We do not sell personal information or share it for targeted advertising.
           </li>
           <li>
             We use <strong>cookie-less, aggregate analytics</strong> (Vercel Web
@@ -86,175 +84,66 @@ export default function PrivacyPage() {
           <Link href="/editorial">About &amp; Editorial Policy</Link> page.
         </p>
 
-        <h2 id="what-we-collect">What we collect</h2>
-        <h3 id="reading">When you read a page</h3>
-        <p>
-          Serving a page requires a small amount of technical data. Our hosting
-          provider, <strong>Vercel</strong>, processes your IP address, browser
-          user agent, the URL requested and a timestamp in order to deliver the
-          page, cache it and block abusive traffic. We do not use this to build
-          a profile of you, and we do not attempt to identify individual
-          readers. Vercel retains and protects this data under its own privacy
-          policy as our processor.
+        <h2 id="what-we-collect">What we collect and why</h2>
+        <p id="reading">
+          Our hosting provider, <strong>Vercel</strong>, processes basic technical
+          data (IP address, browser, requested URL and timestamp) to deliver
+          pages and prevent abuse.
         </p>
-        <h3 id="analytics">Aggregate analytics</h3>
-        <p>
-          We use <strong>Vercel Web Analytics</strong>, our host&rsquo;s own
-          cookie-less analytics product. It is designed around aggregate
-          measurement rather than individual tracking. A visitor is identified
-          only by a temporary hash derived from the incoming request, and that
-          session is discarded after 24 hours. The data points recorded for a
-          page view are:
+        <p id="analytics">
+          <strong>Vercel Web Analytics</strong> provides cookie-less, aggregate
+          readership statistics, such as pages viewed, referring sites, approximate
+          location and device or browser type. <span id="search-console">Google Search Console</span>
+          provides aggregate search-performance reports. Neither is used by us
+          to build personal profiles.
         </p>
-        <ul>
-          <li>the page URL and its route pattern, and the referring page;</li>
-          <li>
-            the query parameters of the URL, with personal data filtered out;
-          </li>
-          <li>
-            approximate location (country, region, city), device type,
-            operating system and browser version.
-          </li>
-        </ul>
-        <p>
-          What we ever see is aggregated: how many people read a guide, roughly
-          where from, and on what kind of device. No
-          cross-site profile is built, nothing is tied to an identity, and
-          nothing is sold. If you have JavaScript disabled, no analytics data is
-          collected at all.
-        </p>
-        <h3 id="search-console">Search performance</h3>
-        <p>
-          We use <strong>Google Search Console</strong> to see which search
-          queries send readers to the site. That reporting is aggregated by
-          Google; it tells us that a phrase was searched and how many times the
-          site appeared, not who searched it.
-        </p>
-        <h3 id="what-we-dont">What we never do</h3>
-        <ul>
-          <li>We do not run an advertising network, and we do not serve ads.</li>
-          <li>
-            We do not sell, rent or share personal information with data
-            brokers, and we do not use personal information for cross-context
-            behavioural advertising.
-          </li>
-          <li>
-            We do not ask for financial details, and we never want them: if a
-            page ever asks you for card or bank details, it is not us.
-          </li>
-          <li>We do not knowingly collect data from children (see below).</li>
-        </ul>
-
-        <h2 id="cookies">Cookies</h2>
-        <p>
-          This site sets no cookies of its own and stores nothing in your
-          browser&rsquo;s local storage. Because we use no tracking cookies and
-          no advertising identifiers, there is nothing for a cookie banner to
-          ask you to consent to — and you will not see one. If that changes (for
-          example, if we ever add an ad network or a newsletter), this page will
-          be updated before the change goes live.
+        <p id="email">
+          If you voluntarily email us, we use your message to respond. Where
+          applicable, our legal basis is our legitimate interests in operating,
+          protecting and improving the site and responding to enquiries.
+          <span id="cookies" aria-hidden="true" />
+          <span id="what-we-dont" aria-hidden="true" />
         </p>
 
-        <h2 id="email">Email</h2>
-        <p>
-          If you write to us, we receive your email address and whatever you send
-          with it. We use it to answer you, and we keep it only as long as the
-          correspondence needs it. We do not add you to a mailing list, and we
-          do not pass your address to anyone else. Our email is handled by{" "}
-          {/* CONTACT-PROVIDER: name the mail host here once L4 is decided. */}
-          our email provider acting as a processor on our behalf.
+        <h2 id="affiliate-links">Affiliate links</h2>
+        <p id="third-parties">
+          We may earn a commission if you sign up through an affiliate link, at
+          no extra cost to you. This does not influence our recommendations; see
+          our <Link href="/editorial">editorial policy</Link>. Partners may set
+          their own cookies and process data under their own privacy policies.
+          Partners may report referral or commission activity to us; they handle
+          any account and purchase details on their own sites.
         </p>
 
-        <h2 id="affiliate-links">Affiliate links, and how we make money</h2>
-        <p>
-          Nomadomics is reader-supported. Some links to products and services we
-          recommend — money-transfer and multi-currency accounts, VPNs, travel
-          and health insurance, eSIMs and similar — are affiliate links. If you
-          click one and sign up, we may earn a commission. It costs you nothing
-          extra and it never influences our rankings or recommendations, as set
-          out in our <Link href="/editorial">editorial policy</Link>.
+        <h2 id="data-protection">Data protection</h2>
+        <p id="transfers">
+          Hosting, analytics and email providers process data on our behalf.
+          Data may be processed internationally, including in the United States.
+          Where applicable, providers use transfer safeguards; contact us for details.
+          Technical data is retained under provider arrangements; correspondence
+          is kept only as long as necessary.
         </p>
-        <p>
-          Affiliate links are marked as sponsored in the page&rsquo;s HTML and
-          open in a new tab. Some contain a referral code that identifies us as
-          the source of the visit. When you click through, the partner&rsquo;s
-          site may set its own cookies and process your data under its own
-          privacy policy — we have no control over that, and we recommend
-          reading their policy before signing up.
-        </p>
-        <p>
-          What we receive from partners is a commission report: an amount
-          attributed to our referrer code. We do not receive your name, address,
-          or account details.
+        <p id="security">
+          We use HTTPS and limit access to publishing systems. We keep the data
+          we hold to a minimum.
         </p>
 
-        <h2 id="third-parties">Links to other sites</h2>
+        <h2 id="your-rights">Your privacy rights</h2>
         <p>
-          Articles link to external sources, tools and partners. Those sites are
-          governed by their own privacy policies, and this one stops at our
-          domain.
+          Depending on applicable law, you may request access, correction,
+          deletion, restriction or portability; object to processing; withdraw
+          consent where relevant; or complain to your data protection authority.
+          We do not sell personal information or share it for targeted advertising.
         </p>
-
-        <h2 id="your-rights">Your rights</h2>
-        <p>
-          If you are in the European Economic Area, the United Kingdom or
-          Switzerland, we process the limited data described above on the basis
-          of our <strong>legitimate interests</strong> in running and protecting
-          a working website, and (for correspondence) on the basis of your
-          enquiry. You have the right to request access to personal data we hold
-          about you, to have it corrected or erased, to object to or restrict
-          its processing, and to receive it in a portable form. You also have
-          the right to complain to your national data protection authority.
+        <p id="children">
+          Nomadomics is not directed at children under 16. We do not knowingly
+          collect their personal data; please contact us if you believe we have,
+          and we will delete it.
         </p>
-        <p>
-          If you are a California resident, we do not sell or share your
-          personal information as those terms are defined by the CCPA/CPRA, and
-          we do not use it for cross-context behavioural advertising. You may
-          ask what we hold and ask us to delete it.
-        </p>
-        <p>
-          To make any of these requests, email{" "}
-          <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a>. In most cases we hold no
-          personal data that identifies you, and we will tell you so plainly
-          rather than stall.
-        </p>
-
-        <h2 id="transfers">Where your data is processed</h2>
-        <p>
-          Our hosting and analytics providers are based in the United States,
-          so technical data may be processed there. Where personal data leaves
-          the EEA or the UK, our providers rely on the transfer safeguards
-          described in their own terms (standard contractual clauses and the
-          EU&ndash;US Data Privacy Framework, as applicable).
-        </p>
-
-        <h2 id="children">Children</h2>
-        <p>
-          Nomadomics is written for adults managing their own money and
-          residency. It is not directed at children, and we do not knowingly
-          collect personal data from anyone under 16. If you believe a child has
-          provided us with personal data, write to us and we will delete it.
-        </p>
-
-        <h2 id="security">Security</h2>
-        <p>
-          The site is served over HTTPS, and access to our publishing systems is
-          limited to the editorial team. No website can promise perfect
-          security, but we keep the amount of data we hold — which, by design, is
-          very little — as small as it can be.
-        </p>
-
-        <h2 id="changes">Changes to this policy</h2>
-        <p>
-          When this policy changes, the date at the top of the page changes with
-          it. If a change is material — a new processor, a new kind of data —
-          we will say so on the site rather than quietly editing this page.
-        </p>
-
-        <h2 id="contact">Contact</h2>
-        <p>
-          Questions about this policy, or about anything we publish:{" "}
-          <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a>.
+        <p id="changes">
+          We update the date above when this policy changes and announce material
+          changes on the site. <span id="contact">For privacy questions or requests,
+          email <a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a>.</span>
         </p>
       </div>
     </div>
