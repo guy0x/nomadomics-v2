@@ -177,3 +177,16 @@ body {
   margin-top: 1.5rem;
   margin-bottom: 0.5rem;
 }
+
+/* Selected transparent brand mark; all existing article typography remains unchanged. */
+@keyframes nomadLogoHover {
+  0%, 100% { transform: none; }
+  32% { transform: translateY(-2px) rotate(-4deg) scale(1.08); }
+  66% { transform: translateY(-1px) rotate(2deg) scale(1.035); }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .nomad-brand-link:hover .nomad-logo-animated {
+    animation: nomadLogoHover 1s cubic-bezier(.35,.1,.25,1) 1;
+    transform-origin: center;
+  }
+}

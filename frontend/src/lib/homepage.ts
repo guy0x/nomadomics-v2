@@ -90,3 +90,33 @@ export function selectHomepageArticles(
 export function moneySetupHref(moneySetup: StrapiArticle | null): string {
   return moneySetup ? `/${moneySetup.slug}` : "/category/banking";
 }
+
+/** The reader-approved homepage positions are an explicit published-only allowlist.
+ * Missing or duplicate rows are omitted; never rotate into a held or unknown article.
+ * Existing category/offer mapping is untouched. Labels here are editorial navigation labels.
+ */
+export const APPROVED_HOMEPAGE_LEAD = "data-backup-strategy-digital-nomads";
+export const APPROVED_HOMEPAGE_MORE = [
+  "cost-of-living-chiang-mai",
+  "budget-travel-accommodation-hacks",
+  "phone-tethering-vs-portable-hotspot",
+  "ask-employer-to-work-remotely-abroad",
+  "coffee-shop-work-etiquette-digital-nomads",
+] as const;
+export const APPROVED_HOMEPAGE_LABELS: Readonly<Record<string, string>> = {
+  "cost-of-living-chiang-mai": "Cities",
+  "budget-travel-accommodation-hacks": "Travel",
+  "phone-tethering-vs-portable-hotspot": "Gear & Tools",
+  "ask-employer-to-work-remotely-abroad": "Remote work",
+  "coffee-shop-work-etiquette-digital-nomads": "Remote work",
+};
+export function selectApprovedHomepageArticles(articles: readonly StrapiArticle[]) {
+  const exact = (slug: string): StrapiArticle | null => {
+    const rows = articles.filter(a => a.slug === slug && a.status === "published" && a.publishedAt);
+    return rows.length === 1 ? rows[0] : null;
+  };
+  return {
+    lead: exact(APPROVED_HOMEPAGE_LEAD),
+    more: APPROVED_HOMEPAGE_MORE.map(exact).filter((row): row is StrapiArticle => row !== null),
+  };
+}

@@ -10,6 +10,7 @@ import {
   MONEY_SETUP_SLUG,
   moneySetupHref,
   selectHomepageArticles,
+  selectApprovedHomepageArticles, APPROVED_HOMEPAGE_LEAD, APPROVED_HOMEPAGE_MORE,
 } from "./homepage.ts";
 
 const article = (slug: string, title = slug): StrapiArticle => ({
@@ -94,4 +95,22 @@ test("hero artwork is checked into the public directory", () => {
     new URL(`../../public${HOMEPAGE_HERO_IMAGE}`, import.meta.url),
   );
   assert.equal(existsSync(heroPath), true);
+});
+
+test("homepage refresh is exact ordered published allowlist, with no held fallback", () => {
+  const selected = selectApprovedHomepageArticles([
+    article("held-never-promote"), ...APPROVED_HOMEPAGE_MORE.slice().reverse().map(s => article(s)),
+    article(APPROVED_HOMEPAGE_LEAD),
+  ]);
+  assert.equal(selected.lead?.slug, APPROVED_HOMEPAGE_LEAD);
+  assert.deepEqual(selected.more.map(a => a.slug), APPROVED_HOMEPAGE_MORE);
+});
+test("homepage refresh omits missing, draft and duplicate approved rows without promotion", () => {
+  const selected = selectApprovedHomepageArticles([
+    { ...article(APPROVED_HOMEPAGE_LEAD), status: "draft" },
+    article(APPROVED_HOMEPAGE_MORE[0]), article(APPROVED_HOMEPAGE_MORE[0]),
+    article(APPROVED_HOMEPAGE_MORE[1]), article("held-never-promote"),
+  ]);
+  assert.equal(selected.lead, null);
+  assert.deepEqual(selected.more.map(a => a.slug), [APPROVED_HOMEPAGE_MORE[1]]);
 });

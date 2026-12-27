@@ -1,8 +1,31 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CATEGORIES } from "@/lib/categories";
 import { Globe } from "./Icons";
 
 export default function SiteFooter() {
+
+  const pathname = usePathname();
+  if (pathname === "/") {
+    return (
+      <footer>
+        <div className="wrap footer">
+          <span>Nomadomics · Independent field notes</span>
+          <nav aria-label="Policies">
+            <Link href="/editorial">Editorial</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/disclosure">Disclosure</Link>
+          </nav>
+        </div>
+        <div className="wrap home-disclosure">
+          <p><strong>Advertiser Disclosure:</strong>{" "}Nomadomics is reader-supported. When you buy through links on our site we may earn an affiliate commission at no extra cost to you. This never influences our rankings or recommendations.{" "}<Link href="/editorial">Read our editorial policy</Link>.</p>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="border-t border-ink-100 bg-ink-50">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
