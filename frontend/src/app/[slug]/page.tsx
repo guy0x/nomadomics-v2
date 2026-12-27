@@ -22,7 +22,7 @@ import ArticleCard from "@/components/ArticleCard";
 import { ogImageFor, cardImageFor } from "@/lib/images";
 import { titledWithBrand } from "@/lib/seo";
 import Image from "next/image";
-import { Clock, ChevronRight } from "@/components/Icons";
+import { Clock } from "@/components/Icons";
 
 export const revalidate = 300;
 // Only build-verified published slugs may resolve. Publishing also ships its
@@ -158,17 +158,6 @@ export default async function ArticlePage({
       />
 
       <article className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 text-sm text-ink-500">
-          <Link href="/" className="hover:text-brand-700">Home</Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <Link href={`/category/${category.slug}`} className="hover:text-brand-700">
-            {category.name}
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <span className="truncate text-ink-700">{article.title}</span>
-        </nav>
-
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-12">
           {/* Main column */}
           <div className="max-w-3xl">
