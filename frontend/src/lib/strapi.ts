@@ -71,7 +71,7 @@ async function strapiFetch<T>(path: string, revalidate = REVALIDATE): Promise<T 
         ...(STRAPI_TOKEN ? { Authorization: `Bearer ${STRAPI_TOKEN}` } : {}),
         "Content-Type": "application/json",
       },
-      next: { revalidate },
+      ...(revalidate === 0 ? { cache: "no-store" as const } : { next: { revalidate } }),
     });
     if (!res.ok) {
       const message = `[strapi] ${path} -> ${res.status}`;
@@ -97,9 +97,10 @@ async function strapiFetch<T>(path: string, revalidate = REVALIDATE): Promise<T 
 }
 
 /** Read exactly the bounded published correction set; never use drafts or fabricate missing rows. */
-async function getCorrectedPublishedArticles(): Promise<StrapiArticle[]> {
+async function getCorrectedPublishedArticles(revalidate = REVALIDATE): Promise<StrapiArticle[]> {
   const json = await strapiFetch<StrapiListResponse<StrapiArticle>>(
-    `/api/articles?status=published&filters[status][$eq]=published&${registryFilter("in")}&pagination[pageSize]=${DATE_REGISTRY.length+1}&populate=author`
+    `/api/articles?status=published&filters[status][$eq]=published&${registryFilter("in")}&pagination[pageSize]=${DATE_REGISTRY.length+1}&populate=author`,
+    revalidate
   );
   if (!json) return [];
   return validateCorrectionRows(json.data);
@@ -107,12 +108,13 @@ async function getCorrectedPublishedArticles(): Promise<StrapiArticle[]> {
 const correctionExclusion = registryFilter("notIn");
 
 /** Published articles in effective displayed date chronology, retaining existing 100 limit. */
-export async function getPublishedArticles(): Promise<StrapiArticle[]> {
+export async function getPublishedArticles(revalidate = REVALIDATE): Promise<StrapiArticle[]> {
   const [json, correction] = await Promise.all([
     strapiFetch<StrapiListResponse<StrapiArticle>>(
-      `/api/articles?status=published&filters[status][$eq]=published&${correctionExclusion}&sort=publishedAt:desc&pagination[pageSize]=100&populate=author`
+      `/api/articles?status=published&filters[status][$eq]=published&${correctionExclusion}&sort=publishedAt:desc&pagination[pageSize]=100&populate=author`,
+      revalidate
     ),
-    getCorrectedPublishedArticles(),
+    getCorrectedPublishedArticles(revalidate),
   ]);
   return mergeCorrectedChronology(json?.data ?? [], correction);
 }
@@ -128,9 +130,10 @@ export async function getArticleBySlug(slug: string): Promise<StrapiArticle | nu
 }
 
 /** Every author, alphabetical — for the About page's team section. */
-export async function getAuthors(): Promise<StrapiAuthor[]> {
+export async function getAuthors(revalidate = REVALIDATE): Promise<StrapiAuthor[]> {
   const json = await strapiFetch<StrapiListResponse<StrapiAuthor>>(
-    `/api/authors?sort=name:asc&pagination[pageSize]=100`
+    `/api/authors?sort=name:asc&pagination[pageSize]=100`,
+    revalidate
   );
   return json?.data ?? [];
 }

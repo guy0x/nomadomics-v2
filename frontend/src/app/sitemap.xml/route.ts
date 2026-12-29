@@ -4,22 +4,18 @@ import { CATEGORIES } from "@/lib/categories";
 import { buildSitemapXml } from "@/lib/sitemapXml";
 
 /**
- * Sitemap as a plain route handler (RUNBOOK 2026-10-08 F-01).
- *
- * The previous `app/sitemap.ts` metadata route was frozen at deploy time on
- * Vercel: its route-level ISR never regenerated, so the sitemap kept
- * advertising an article that had left the published set (HTTP 404). The
- * sibling `/feed.xml` route handler with the exact configuration below has
- * revalidated correctly on this stack since launch, so the sitemap now uses
- * the same shape — handler re-runs on the ISR interval, XML string returned
- * with explicit s-maxage.
+ * Keep sitemap origin generation fresh and delegate bounded response caching
+ * to Vercel CDN only. Do not share Next static ISR or cached fetches on this
+ * route: a deployment-time sitemap was still served with 33-hour Age even
+ * though other surfaces and native article data had refreshed.
+ * Feed, article routes, and their existing ISR settings remain unchanged.
  */
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export async function GET() {
-  const [articles, authors] = await Promise.all([getPublishedArticles(), getAuthors()]);
+  const [articles, authors] = await Promise.all([getPublishedArticles(0), getAuthors(0)]);
 
   const entries = [
     { url: SITE_URL, changeFrequency: "daily" as const, priority: 1 },
@@ -47,7 +43,8 @@ export async function GET() {
   return new NextResponse(buildSitemapXml(entries), {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "s-maxage=3600, stale-while-revalidate",
+      "Cache-Control": "public, max-age=0, must-revalidate",
+      "Vercel-CDN-Cache-Control": "max-age=300, stale-while-revalidate=300",
     },
   });
 }
