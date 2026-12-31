@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { getPublishedArticles } from "@/lib/strapi";
@@ -7,6 +8,28 @@ import { cardImageFor } from "@/lib/images";
 import "./homepage-refresh.css";
 
 export const revalidate = 300;
+
+const HOME_TITLE = "Nomadomics | Live Well Abroad";
+const HOME_DESCRIPTION = "Independent guides to living abroad: destinations, travel logistics, remote work, and managing money across borders.";
+
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  openGraph: {
+    siteName: "Nomadomics",
+    type: "website",
+    url: "/",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: ["/homepage/remote-work-mediterranean.png"],
+  },
+};
+
 
 const topics = [
   ["cities", "Cities"], ["travel", "Travel"], ["gear", "Gear & Tools"],
