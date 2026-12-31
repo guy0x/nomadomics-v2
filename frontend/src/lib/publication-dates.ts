@@ -1,4 +1,4 @@
-/** Bounded temporary registry: 25 verified origins + 44 explicitly preserved existing public display dates, staged only.
+/** Bounded temporary registry: 26 verified origins + 44 explicitly preserved existing public display dates, staged only.
  * This is a display/ordering policy, not a claim that CMS publishedAt is immutable.
  * Keep the raw Strapi timestamp intact. Display-only date baselines are not original-publication evidence.
  */
@@ -43,7 +43,9 @@ export const CORRECTIVE_PUBLICATIONS: readonly OriginalDateRecord[] = Object.fre
   Object.freeze({"documentId":"kc7fnh0itkn6xb51dlc1poxl","slug":"slow-travel-budget-digital-nomad","originalPublishedAt":"2026-10-01T12:17:11.000Z"}),
   Object.freeze({"documentId":"uxg2sj6iozigeyvqxxebmpe6","slug":"coliving-vs-apartment-rental-digital-nomads","originalPublishedAt":"2026-09-28T07:49:28.000Z"}),
   Object.freeze({"documentId":"yckd27md4jktxyekslclirde","slug":"best-vpn-for-digital-nomads","originalPublishedAt":"2026-09-27T10:01:23.000Z"}),
-  Object.freeze({"documentId":"rmprpxwdzltme22j1lhfh43w","slug":"crypto-taxes-for-digital-nomads","originalPublishedAt":"2026-09-19T10:06:09.000Z"})
+  Object.freeze({"documentId":"rmprpxwdzltme22j1lhfh43w","slug":"crypto-taxes-for-digital-nomads","originalPublishedAt":"2026-09-19T10:06:09.000Z"}),
+  // Exact first native publication, independently verified live on December 31.
+  Object.freeze({"documentId":"ddwpvfjs5ewbe7wta0jjvlsl","slug":"five-french-cities-beyond-paris","originalPublishedAt":"2026-12-31T10:55:22.365Z"})
 ]);
 /** Current display baselines captured from concordant raw CMS/public/RSS evidence.
  * These dates are deliberately NOT originalPublishedAt, even where a different
@@ -104,7 +106,7 @@ export const DISPLAY_DATE_BASELINES: readonly DisplayDateRecord[]=Object.freeze(
 ]);
 export const DATE_REGISTRY: readonly PublicationDateRecord[]=Object.freeze([...CORRECTIVE_PUBLICATIONS,...DISPLAY_DATE_BASELINES]);
 const approvedSeparateDisplay = new Set(EXISTING_PUBLICATIONS.map(r=>r.documentId));
-export const MAX_CORRECTIVE_PUBLICATIONS = 69; // one bounded evidence snapshot, never expand by guess
+export const MAX_CORRECTIVE_PUBLICATIONS = 70; // one bounded evidence snapshot, never expand by guess
 export function validateRegistry(records: readonly PublicationDateRecord[]) {
   if (!records.length || records.length>MAX_CORRECTIVE_PUBLICATIONS) throw new Error("registry bound");
   const ids = new Set<string>(), slugs = new Set<string>();
@@ -120,7 +122,7 @@ export function validateRegistry(records: readonly PublicationDateRecord[]) {
       ids.has(r.documentId) || slugs.has(r.slug)) throw new Error("invalid/duplicate registry identity/date");
     ids.add(r.documentId); slugs.add(r.slug);
   }
-  if(originals>25 || baselines>44) throw new Error("registry provenance bound");
+  if(originals>26 || baselines>44) throw new Error("registry provenance bound");
   return records;
 }
 validateRegistry(DATE_REGISTRY);

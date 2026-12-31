@@ -67,14 +67,14 @@ test("bounded multi-correction registry orders independent restamps and preserve
  assert.throws(()=>validateRegistry([second,second]),/duplicate/);
  assert.throws(()=>validateRegistry([second,{...second,documentId:"another2"}]),/duplicate/);
  assert.throws(()=>validateRegistry([{...second,originalPublishedAt:"2026-10-11"}]),/invalid/);
- assert.throws(()=>validateRegistry(Array.from({length:26},(_,i)=>({...second,documentId:"x"+i,slug:"x-"+i}))),/bound/);
+ assert.throws(()=>validateRegistry(Array.from({length:27},(_,i)=>({...second,documentId:"x"+i,slug:"x-"+i}))),/bound/);
  const q=new URLSearchParams(registryFilter("notIn",records));
  assert.equal(q.get("filters[documentId][$notIn][0]"),CORRECTIVE_PUBLICATION.documentId);
  assert.equal(q.get("filters[documentId][$notIn][1]"),second.documentId);
 });
 
-test("exact 25-date registry preserves every original and list cap after simulated simultaneous restamps",()=>{
- assert.equal(CORRECTIVE_PUBLICATIONS.length,25);
+test("exact 26-date registry preserves every original and list cap after simulated simultaneous restamps",()=>{
+ assert.equal(CORRECTIVE_PUBLICATIONS.length,26);
  const corrected=CORRECTIVE_PUBLICATIONS.map(r=>({...base,...r,publishedAt:"2026-12-28T12:00:00.000Z"}));
  const ordinary=Array.from({length:100},(_,i)=>({...base,documentId:"ordinary"+i,slug:"ordinary-"+i,publishedAt: i<95?"2026-12-09T00:00:00.000Z":"2026-09-01T00:00:00.000Z"}));
  const combined=mergeCorrectedChronology(ordinary,corrected);
@@ -83,12 +83,12 @@ test("exact 25-date registry preserves every original and list cap after simulat
  const expected=[...ordinary,...corrected].sort((a,b)=>Date.parse(effectiveDisplayDate(b)??"")-Date.parse(effectiveDisplayDate(a)??"")).slice(0,100);
  assert.deepEqual(combined.map(r=>r.documentId),expected.map(r=>r.documentId));
  assert.ok(combined.some(r=>r.documentId===CORRECTIVE_PUBLICATION.documentId)===expected.some(r=>r.documentId===CORRECTIVE_PUBLICATION.documentId));
- assert.equal(new URLSearchParams(registryFilter("in")).size,69);
- assert.equal(new URLSearchParams(registryFilter("notIn")).size,69);
+ assert.equal(new URLSearchParams(registryFilter("in")).size,70);
+ assert.equal(new URLSearchParams(registryFilter("notIn")).size,70);
  for(const row of corrected)assert.equal(effectiveDisplayDate(row),row.originalPublishedAt);
 });
 
-test("19 prospective origins keep existing label until actual restamp, previous six retain separate date display",()=>{
+test("20 prospective origins keep existing label until actual restamp, previous six retain separate date display",()=>{
  const records=CORRECTIVE_PUBLICATIONS;
  for(const [i,r] of records.entries()){
   const article={...base,...r,publishedAt:r.originalPublishedAt};
@@ -100,7 +100,7 @@ test("19 prospective origins keep existing label until actual restamp, previous 
 });
 
 test("44 displayed baselines never become verified origins and current labels do not change",()=>{
- assert.equal(DISPLAY_DATE_BASELINES.length,44);assert.equal(DATE_REGISTRY.length,69);
+ assert.equal(DISPLAY_DATE_BASELINES.length,44);assert.equal(DATE_REGISTRY.length,70);
  for(const r of DISPLAY_DATE_BASELINES){
   const unchanged={...base,...r,publishedAt:r.displayedPublishedAt};
   const restamped={...unchanged,publishedAt:"2026-12-28T12:00:00.000Z",updatedAt:"2026-12-28T12:00:00.000Z"};
@@ -123,6 +123,12 @@ test("mixed-date provenance, identities and bounds fail closed",()=>{
  assert.throws(()=>validateRegistry([...DATE_REGISTRY,{...r,documentId:"extra",slug:"extra"}]),/bound/);
  assert.throws(()=>validateRegistry(Array.from({length:45},(_,i)=>({...r,documentId:"extra"+i,slug:"extra-"+i}))),/bound/);
  const rows=DATE_REGISTRY.map(r=>({...base,...r,publishedAt:"2026-12-29T12:00:00.000Z"}));
- const sorted=mergeCorrectedChronology([],rows);assert.equal(sorted.length,69);assert.equal(new Set(sorted.map(r=>r.documentId)).size,69);
+ const sorted=mergeCorrectedChronology([],rows);assert.equal(sorted.length,70);assert.equal(new Set(sorted.map(r=>r.documentId)).size,70);
  assert.deepEqual(sorted.map(r=>effectiveDisplayDate(r)),rows.map(r=>effectiveDisplayDate(r)).sort().reverse());
+});
+
+test("France title correction retains the exact first publication time",()=>{
+ const row={...base,documentId:"ddwpvfjs5ewbe7wta0jjvlsl",slug:"five-french-cities-beyond-paris",publishedAt:"2026-12-31T11:17:00.000Z"};
+ assert.equal(effectiveDisplayDate(row),"2026-12-31T10:55:22.365Z");
+ assert.equal(verifiedOriginalPublicationDate(row),"2026-12-31T10:55:22.365Z");
 });
