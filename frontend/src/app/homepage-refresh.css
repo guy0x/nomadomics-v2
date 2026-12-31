@@ -12,3 +12,12 @@ body:has(.home-refresh) .kicker:before{display:none!important}
 body:has(.home-refresh) .home-disclosure { color:#e6edf4; font-size:11px; padding-bottom:8px; }
 body:has(.home-refresh) .home-disclosure p { margin:0; }
 body:has(.home-refresh) .home-disclosure a { display:inline; min-height:0; text-decoration:underline; }
+
+/* The first card is visibly new without changing the established grid or lead. */
+body:has(.home-refresh) .latest-article{background:#e5f3f2;border:1px solid #8abfbd;border-radius:12px;padding:10px;box-shadow:0 2px 8px rgba(20,45,64,.05)}
+body:has(.home-refresh) .latest-article .thumb{border-radius:7px}
+body:has(.home-refresh) .latest-article .info{padding:11px 3px 3px}
+body:has(.home-refresh) .card-kickers{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+body:has(.home-refresh) .card-kickers .category{margin-bottom:0}
+body:has(.home-refresh) .latest-label{display:inline-flex;background:#087b83;color:white;font-size:10px;font-weight:750;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:5px;white-space:nowrap}
+@media(max-width:760px){body:has(.home-refresh) .latest-article{padding:9px;margin:7px 0 3px;border-radius:10px;gap:10px}body:has(.home-refresh) .latest-article .info{padding:0}body:has(.home-refresh) .card-kickers{gap:5px;margin-bottom:5px}body:has(.home-refresh) .latest-label{font-size:9px;padding:4px 6px}}

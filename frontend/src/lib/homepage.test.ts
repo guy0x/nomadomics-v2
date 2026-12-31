@@ -10,7 +10,7 @@ import {
   MONEY_SETUP_SLUG,
   moneySetupHref,
   selectHomepageArticles,
-  selectApprovedHomepageArticles, APPROVED_HOMEPAGE_LEAD, APPROVED_HOMEPAGE_MORE,
+  selectApprovedHomepageArticles, selectHomepageWithLatest, APPROVED_HOMEPAGE_LEAD, APPROVED_HOMEPAGE_MORE,
 } from "./homepage.ts";
 
 const article = (slug: string, title = slug): StrapiArticle => ({
@@ -113,4 +113,30 @@ test("homepage refresh omits missing, draft and duplicate approved rows without 
   ]);
   assert.equal(selected.lead, null);
   assert.deepEqual(selected.more.map(a => a.slug), [APPROVED_HOMEPAGE_MORE[1]]);
+});
+
+test("latest card is a single newest publication and keeps five curated guides", () => {
+  const curated=[article(APPROVED_HOMEPAGE_LEAD),...APPROVED_HOMEPAGE_MORE.map(s=>article(s))];
+  const France={...article("five-french-cities-beyond-paris"),publishedAt:"2026-12-31T10:55:00Z"};
+  const draft={...article("late-night-airport-transfer"),status:"draft" as const, publishedAt:"2026-12-31T10:56:00Z"};
+  const old={...article("old-refresh"),publishedAt:"2026-08-01T00:00:00Z",updatedAt:"2026-12-31T10:57:00Z"};
+  const result=selectHomepageWithLatest([old,...curated,draft,France]);
+  assert.equal(result.latest?.slug,France.slug);
+  assert.deepEqual(result.more.map(a=>a.slug),APPROVED_HOMEPAGE_MORE);
+  assert.equal(result.lead?.slug,APPROVED_HOMEPAGE_LEAD);
+});
+test("latest slot excludes duplicates, future dates, missing cover and draft rows", () => {
+  const a={...article("newest"),publishedAt:"2026-12-28T00:00:00Z"};
+  const b={...article("no-cover"),publishedAt:"2026-12-30T00:00:00Z"};
+  const c={...article("ambiguous"),publishedAt:"2026-12-29T00:00:00Z"};
+  const d={...article("future"),publishedAt:"2099-01-01T00:00:00Z"};
+  assert.equal(selectHomepageWithLatest([c,{...c,id:987},d,b,a],slug=>slug!==b.slug).latest?.slug,a.slug);
+});
+test("curated latest is not duplicated and a reviewed fallback fills its slot", () => {
+  const curated=[article(APPROVED_HOMEPAGE_LEAD),...APPROVED_HOMEPAGE_MORE.map(s=>article(s))];
+  curated[1]={...curated[1],publishedAt:"2026-12-30T00:00:00Z"};
+  const selected=selectHomepageWithLatest([...curated,article("europe-night-trains-guide")]);
+  assert.equal(selected.latest?.slug,APPROVED_HOMEPAGE_MORE[0]);
+  assert.equal(selected.more.length,5);
+  assert.equal(new Set([selected.latest?.slug,...selected.more.map(a=>a.slug)]).size,6);
 });

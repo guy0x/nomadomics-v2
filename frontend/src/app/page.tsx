@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { getPublishedArticles } from "@/lib/strapi";
-import { selectApprovedHomepageArticles, APPROVED_HOMEPAGE_LABELS } from "@/lib/homepage";
+import { selectHomepageWithLatest, APPROVED_HOMEPAGE_LABELS } from "@/lib/homepage";
 import { effectiveDisplayDate } from "@/lib/publication-dates";
 import { cardImageFor } from "@/lib/images";
+import { categoryForSlug } from "@/lib/categories";
+
 import "./homepage-refresh.css";
 
 export const revalidate = 300;
@@ -37,7 +39,9 @@ const topics = [
 ] as const;
 
 export default async function HomePage() {
-  const { lead, more } = selectApprovedHomepageArticles(await getPublishedArticles());
+  const shippedCovers = new Set<string>(JSON.parse(process.env.HOMEPAGE_CARD_SLUGS ?? "[]"));
+  const { lead, latest, more } = selectHomepageWithLatest(await getPublishedArticles(),
+    slug => shippedCovers.has(slug));
   const published = lead ? effectiveDisplayDate(lead) : null;
   const date = published ? new Date(published) : null;
   const label = date && !Number.isNaN(date.getTime())
@@ -66,13 +70,13 @@ export default async function HomePage() {
           <Link href="#topics">Browse topics →</Link>
         </div>
         <div className="grid">
-          {more.map(article => (
-            <Link className="article" key={article.slug} href={`/${article.slug}`} data-guide={article.slug}>
+          {[...(latest ? [latest] : []), ...more].map(article => (
+            <Link className={article.slug === latest?.slug ? "article latest-article" : "article"} key={article.slug} href={`/${article.slug}`} data-guide={article.slug}>
               <div className="thumb">
                 <Image src={cardImageFor(article.slug)} alt={article.title} width={1600} height={900} sizes="(max-width: 760px) 100px, 390px" />
               </div>
               <div className="info">
-                <span className="category">{APPROVED_HOMEPAGE_LABELS[article.slug]}</span>
+                <div className="card-kickers">{article.slug === latest?.slug && <span className="latest-label">Latest article</span>}<span className="category">{APPROVED_HOMEPAGE_LABELS[article.slug] ?? categoryForSlug(article.slug).name}</span></div>
                 <h3>{article.slug === "coffee-shop-work-etiquette-digital-nomads" ? article.title.replace(/: The Unwritten Rules$/, "") : article.title}</h3>
               </div>
             </Link>

@@ -1,3 +1,4 @@
+import { effectiveDisplayDate } from "./publication-dates.ts";
 import type { StrapiArticle } from "./strapi.ts";
 
 export const HOMEPAGE_HERO_IMAGE = "/homepage/remote-work-mediterranean.png";
@@ -119,4 +120,38 @@ export function selectApprovedHomepageArticles(articles: readonly StrapiArticle[
     lead: exact(APPROVED_HOMEPAGE_LEAD),
     more: APPROVED_HOMEPAGE_MORE.map(exact).filter((row): row is StrapiArticle => row !== null),
   };
+}
+
+
+// A new publication belongs in the first slot, not a restamped refresh.
+// Curated browsing remains explicit, and ambiguous/draft rows never become cards.
+export const REVIEWED_HOME_FALLBACKS = [
+  "europe-night-trains-guide", "manage-files-offline-on-travel-days",
+] as const;
+
+export function selectHomepageWithLatest(
+  articles: readonly StrapiArticle[],
+  hasCover: (slug: string) => boolean = () => true,
+) {
+  const base = selectApprovedHomepageArticles(articles);
+  const eligible = articles.filter(a =>
+    a.status === "published" && a.publishedAt &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.slug) &&
+    articles.filter(b => b.status === "published" && b.publishedAt &&
+      (b.slug === a.slug || b.documentId === a.documentId)).length === 1 &&
+    Number.isFinite(Date.parse(effectiveDisplayDate(a) ?? "")) &&
+    Date.parse(effectiveDisplayDate(a) ?? "") <= Date.now() && hasCover(a.slug)
+  );
+  const latest = eligible.filter(a => a.slug !== base.lead?.slug).sort((a,b) =>
+    Date.parse(effectiveDisplayDate(b) ?? "") - Date.parse(effectiveDisplayDate(a) ?? "") ||
+    a.slug.localeCompare(b.slug)
+  )[0] ?? null;
+  const more = base.more.filter(a => a.slug !== latest?.slug && hasCover(a.slug));
+  for (const slug of REVIEWED_HOME_FALLBACKS) {
+    if (more.length >= 5) break;
+    const row = eligible.find(a => a.slug === slug);
+    if (row && row.slug !== latest?.slug && row.slug !== base.lead?.slug &&
+        !more.some(a => a.slug === row.slug)) more.push(row);
+  }
+  return { lead: base.lead, latest, more };
 }

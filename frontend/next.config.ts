@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 
 const nextConfig: NextConfig = {
+  // Bundle the shipped cover inventory; no runtime filesystem dependency on Vercel.
+  env: { HOMEPAGE_CARD_SLUGS: JSON.stringify(readdirSync(join(__dirname, "public/cards")).filter(n => n.endsWith(".png")).map(n => n.slice(0,-4))) },
   // Keep the bundle lean — the site is content-first with minimal client JS.
   poweredByHeader: false,
   compress: true,
